@@ -1,13 +1,13 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net"
-	"time"
 
 	"github.com/pioruner/kortex/manager"
 	pb "github.com/pioruner/kortex/proto/gen"
+	"github.com/pioruner/kortex/ui"
+	"google.golang.org/grpc/reflection"
 
 	"google.golang.org/grpc"
 )
@@ -40,7 +40,7 @@ func (s *server) StreamMeasurements(_ *pb.Empty, stream pb.PollerService_StreamM
 }
 
 func main() {
-	log.Println("Starting device poller...")
+	log.Println("Starting Device Poller...")
 
 	mgr := manager.NewManager()
 	mgr.Start()
@@ -49,35 +49,22 @@ func main() {
 	if err != nil {
 		log.Fatalf("listen failed: %v", err)
 	}
+
 	grpcServer := grpc.NewServer()
 	pb.RegisterPollerServiceServer(grpcServer, &server{mgr: mgr})
+	reflection.Register(grpcServer)
 
 	go func() {
-		log.Println("gRPC server on :50051")
+		log.Println("gRPC server running on :50051")
 		if err := grpcServer.Serve(lis); err != nil {
 			log.Fatalf("gRPC failed: %v", err)
 		}
 	}()
 
-	// CLI-интерфейс для демонстрации
-	for {
-		var cmd string
-		fmt.Print("Command [start|stop|restart|exit]: ")
-		fmt.Scanln(&cmd)
-		switch cmd {
-		case "start":
-			mgr.Start()
-		case "stop":
-			mgr.Stop()
-		case "restart":
-			mgr.Restart()
-		case "exit":
-			mgr.Stop()
-			grpcServer.GracefulStop()
-			return
-		default:
-			fmt.Println("Unknown command")
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
+	// запускаем tray
+	ui.RunTray(mgr, func() {
+		log.Println("Tray exited, shutting down...")
+		mgr.Stop()
+		grpcServer.GracefulStop()
+	})
 }
