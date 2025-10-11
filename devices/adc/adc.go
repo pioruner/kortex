@@ -3,7 +3,7 @@ package devices
 import (
 	"fmt"
 
-	"github.com/pioruner/kortex/device"
+	"github.com/pioruner/kortex/devices"
 )
 
 type ADC struct {
@@ -26,7 +26,7 @@ func (a *ADC) Status() string {
 
 // Регистрация типа через init()
 func init() {
-	device.Register("adc", func(name string) device.Device {
+	devices.Register("adc", func(name string) devices.Device {
 		return &ADC{Name: name, Voltage: 0}
 	})
 }
