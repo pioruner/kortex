@@ -1,15 +1,14 @@
 package main
 
 import (
-	"log"
-	"net"
+	//"log"
+	//"net"
 
 	"github.com/pioruner/kortex/manager"
 	pb "github.com/pioruner/kortex/proto/gen"
-	"github.com/pioruner/kortex/ui"
-	"google.golang.org/grpc/reflection"
-
-	"google.golang.org/grpc"
+	//"github.com/pioruner/kortex/ui"
+	//"google.golang.org/grpc/reflection"
+	//"google.golang.org/grpc"
 )
 
 type server struct {
@@ -40,31 +39,32 @@ func (s *server) StreamMeasurements(_ *pb.Empty, stream pb.PollerService_StreamM
 }
 
 func main() {
-	log.Println("Starting Device Poller...")
+	// log.Println("Starting Device Poller...")
 
-	mgr := manager.NewManager()
-	mgr.Start()
+	// mgr := manager.NewManager()
+	// mgr.Start()
 
-	lis, err := net.Listen("tcp", ":50051")
-	if err != nil {
-		log.Fatalf("listen failed: %v", err)
-	}
+	// lis, err := net.Listen("tcp", ":50051")
+	// if err != nil {
+	// 	log.Fatalf("listen failed: %v", err)
+	// }
 
-	grpcServer := grpc.NewServer()
-	pb.RegisterPollerServiceServer(grpcServer, &server{mgr: mgr})
-	reflection.Register(grpcServer)
+	// grpcServer := grpc.NewServer()
+	// pb.RegisterPollerServiceServer(grpcServer, &server{mgr: mgr})
+	// reflection.Register(grpcServer)
 
-	go func() {
-		log.Println("gRPC server running on :50051")
-		if err := grpcServer.Serve(lis); err != nil {
-			log.Fatalf("gRPC failed: %v", err)
-		}
-	}()
+	// go func() {
+	// 	log.Println("gRPC server running on :50051")
+	// 	if err := grpcServer.Serve(lis); err != nil {
+	// 		log.Fatalf("gRPC failed: %v", err)
+	// 	}
+	// }()
 
-	// запускаем tray
-	ui.RunTray(mgr, func() {
-		log.Println("Tray exited, shutting down...")
-		mgr.Stop()
-		grpcServer.GracefulStop()
-	})
+	// // запускаем tray
+	// ui.RunTray(mgr, func() {
+	// 	log.Println("Tray exited, shutting down...")
+	// 	mgr.Stop()
+	// 	grpcServer.GracefulStop()
+	// })
+
 }
