@@ -1,0 +1,10 @@
+"00000001":
+    name: Termex
+    port: COM4
+"00000002":
+    name: Termex
+    port: COM4
+general:
+    ids:
+        - "00000001"
+        - "00000002"
