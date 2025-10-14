@@ -1,46 +1,23 @@
 package termex
 
 import (
-	"os"
 	"path/filepath"
 
+	"github.com/pioruner/kortex/pkg/config"
 	"github.com/pioruner/kortex/pkg/logme"
-	"github.com/spf13/viper"
 )
 
 var lme = logme.New(".", "termex")
-
-func config(name, path string) *viper.Viper {
-	v := viper.New()
-
-	configDir := filepath.Join(path, "configs")
-	if err := os.MkdirAll(configDir, 0755); err != nil {
-		lme.E("Ошибка при создании каталога configs", err)
-	}
-
-	v.SetConfigName(name)
-	v.SetConfigType("yaml")
-	v.AddConfigPath(configDir)
-
-	return v
-}
+var v = config.New("termex", "", lme)
 
 func LoadSetts(name, path string) {
-	if name == "" {
-		name = "termex"
-	}
-	if path == "" {
-		path = "."
-	}
-
-	v := config(name, path)
 	cfgPath := filepath.Join(path, "configs", name+".yaml")
 
 	if err := v.ReadInConfig(); err != nil {
 		lme.W("Ошибка при создании каталога configs", "cfg", err)
 
 		v.Set("General.Port", "192.168.0.100")
-		v.Set("General.Ids", []string{"00000001", "00000002"})
+		v.Set("General.Ids", []string{"0x00000001", "0x00000002"})
 		for _, id := range v.GetStringSlice("General.Ids") {
 			v.Set(id+".Port", "COM4")
 			v.Set(id+".Name", "Termex")
@@ -68,13 +45,16 @@ func LoadSetts(name, path string) {
 			lme.E("Не удалось обновить конфиг", err)
 		}
 	}
+	ListLoads()
+}
 
+func ListLoads() {
 	// Проверочный вывод
 	ids := v.GetStringSlice("General.Ids")
 	lme.I("Конфиг", "port", v.GetString("General.Port"))
 	lme.I("Список устройств", "id", ids)
 	for _, id := range ids {
 		lme.I("Настройки устройства", "id", id)
-		lme.I("Настройки устройства", "name", name)
+		lme.I("Настройки устройства", "name", v.GetString(id+".Name"))
 	}
 }

@@ -1,10 +1,9 @@
 "00000001":
-    name: Termex
-    port: COM4
-"00000002":
-    name: Termex
-    port: COM4
+    name: Termex1
+"00000003":
+    name: Termex2
 general:
     ids:
         - "00000001"
-        - "00000002"
+        - "00000003"
+    port: 192.168.0.100

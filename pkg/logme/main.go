@@ -19,7 +19,7 @@ func New(logDir, name string) *LogMe {
 		logrus.WithError(err).Error("Ошибка при создании каталога logs")
 	}
 
-	logFile := filepath.Join(logDir, name+"_"+time.Now().Format("2006-01-02")+".log")
+	logFile := filepath.Join(filepath.Join(logDir, "logs"), name+"_"+time.Now().Format("2006-01-02")+".log")
 	file, err := os.OpenFile(logFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
 	if err != nil {
 		logrus.WithError(err).Error("Не удалось открыть лог-файл, используется только stdout")
