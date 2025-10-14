@@ -35,7 +35,6 @@ func (m *Manager) Start() {
 	}
 	m.isActive = true
 
-	// добавим пару фиктивных устройств
 	for _, id := range []string{"dev1", "dev2"} {
 		w := NewWorker(id, m.out)
 		m.workers[id] = w

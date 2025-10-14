@@ -5,6 +5,7 @@ import (
 	//"net"
 
 	"github.com/pioruner/kortex/manager"
+	"github.com/pioruner/kortex/pkg/termex"
 	pb "github.com/pioruner/kortex/proto/gen"
 	//"github.com/pioruner/kortex/ui"
 	//"google.golang.org/grpc/reflection"
@@ -66,5 +67,5 @@ func main() {
 	// 	mgr.Stop()
 	// 	grpcServer.GracefulStop()
 	// })
-
+	termex.LoadSetts("", "")
 }
