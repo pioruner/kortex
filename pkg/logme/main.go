@@ -48,8 +48,10 @@ func (l *LogMe) W(info, name string, field ...interface{}) {
 	l.lme.WithField(name, field).Warn(info)
 }
 
-func (l *LogMe) Catch(err error) {
+func (l *LogMe) Catch(err error) bool {
 	if err != nil {
 		l.E("Перехват ошибки", err)
+		return false
 	}
+	return true
 }

@@ -1,60 +1,118 @@
 package termex
 
 import (
-	"path/filepath"
-
-	"github.com/pioruner/kortex/pkg/config"
-	"github.com/pioruner/kortex/pkg/logme"
+	"context"
+	"fmt"
+	"net"
+	"time"
 )
 
-var lme = logme.New(".", "termex")
-var v = config.New("termex", "", lme)
-
-func LoadSetts(name, path string) {
-	cfgPath := filepath.Join(path, "configs", name+".yaml")
-
-	if err := v.ReadInConfig(); err != nil {
-		lme.W("Ошибка при создании каталога configs", "cfg", err)
-
-		v.Set("General.Port", "192.168.0.100")
-		v.Set("General.Ids", []string{"0x00000001", "0x00000002"})
-		for _, id := range v.GetStringSlice("General.Ids") {
-			v.Set(id+".Port", "COM4")
-			v.Set(id+".Name", "Termex")
-		}
-
-		if err := v.WriteConfigAs(cfgPath); err != nil {
-			lme.E("Ошибка записи дефолтного конфига", err)
-			return
-		}
-		lme.I("Создан новый конфиг", "path", cfgPath)
-	} else {
-		lme.I("Загружен конфиг", "file", v.ConfigFileUsed())
-		if !v.IsSet("General.Port") {
-			lme.W("Не найден параметр Port, используется значение по умолчанию", "port", "192.168.0.100")
-			v.Set("General.Port", "192.168.0.100")
-		}
-		ids := v.GetStringSlice("General.Ids")
-		for _, id := range ids {
-			if !v.IsSet(id + ".Name") {
-				lme.W("Не найден параметр Name, используется значение по умолчанию", "id", id)
-				v.Set(id+".Name", "Termex")
-			}
-		}
-		if err := v.WriteConfig(); err != nil {
-			lme.E("Не удалось обновить конфиг", err)
-		}
-	}
-	ListLoads()
+type Termex struct {
+	Id     string
+	Name   string
+	In_pv  float64
+	Out_pv float64
+	Sp     float64
+	Cmd    int
 }
 
-func ListLoads() {
-	// Проверочный вывод
-	ids := v.GetStringSlice("General.Ids")
-	lme.I("Конфиг", "port", v.GetString("General.Port"))
-	lme.I("Список устройств", "id", ids)
-	for _, id := range ids {
-		lme.I("Настройки устройства", "id", id)
-		lme.I("Настройки устройства", "name", v.GetString(id+".Name"))
+const (
+	wait = 0
+	on   = 1
+	off  = 5
+	rIn  = 2
+	rO   = 3
+	wS   = 4
+)
+
+func connect(ctx context.Context) net.Conn {
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		default:
+			chl, err := net.Dial("tcp", port)
+			if lme.Catch(err) {
+				chl.SetDeadline(time.Time.Add(time.Now(), time.Millisecond*200))
+				return chl
+			}
+		}
 	}
+}
+
+func Start(ctx context.Context) {
+	chl := connect(ctx)
+	defer chl.Close()
+	for i := 0; ; i++ {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+			if i == len(tx) {
+				i = 0
+			}
+			cmd(tx[i], chl)
+		}
+	}
+}
+
+func cmd(tx Termex, chl net.Conn) {
+	switch tx.Cmd {
+	case wait:
+		time.Sleep(time.Millisecond * 100)
+	case on: //switch on
+		if callCmd(chl, switchOn(tx.Id)) {
+			tx.Cmd = wS
+		}
+	case rIn: //read in_pv
+		if callCmd(chl, readIn(tx.Id)) {
+			tx.Cmd = wS
+		}
+	case rO: //read out_pv
+		if callCmd(chl, readOut(tx.Id)) {
+			tx.Cmd = wS
+		}
+	case wS: //write sp
+		if callCmd(chl, writeSp(tx.Id, tx.Sp)) {
+			tx.Cmd = rIn
+		}
+	case off: //switch off
+		if callCmd(chl, switchOff(tx.Id)) {
+			tx.Cmd = wait
+		}
+	}
+}
+
+func callCmd(chl net.Conn, str []byte) bool {
+	var buf []byte
+	_, err := chl.Write(str)
+	lme.Catch(err)
+	time.Sleep(time.Millisecond * 200)
+	n, err := chl.Read(buf)
+	if lme.Catch(err) || n > 0 {
+		update(buf)
+	}
+	return lme.Catch(err)
+}
+
+func update(buf []byte) {}
+
+func switchOn(id string) []byte {
+	return []byte(id + " SER WR 1\n")
+}
+
+func switchOff(id string) []byte {
+	return []byte(id + " SER WR 0\n")
+}
+
+func readIn(id string) []byte {
+	return []byte(id + "")
+}
+
+func readOut(id string) []byte {
+	return []byte(id + "")
+}
+
+func writeSp(id string, sp float64) []byte {
+	return []byte(id + " SP WR " + fmt.Sprintf("%f.2", sp) + "\n")
 }
